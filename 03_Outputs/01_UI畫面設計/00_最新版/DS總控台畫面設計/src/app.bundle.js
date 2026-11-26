@@ -574,13 +574,15 @@ function steps(labels,current) {return `<ol class="stepper">${labels.map((l,i)=>
 function tabs(items,current,action='tab') {return `<div class="tabs" role="tablist">${items.map(([id,label,count])=>`<button role="tab" aria-selected="${id===current}" class="${id===current?'active':''}" data-action="${action}" data-tab="${id}">${label}${count!==undefined?`<span>${count}</span>`:''}</button>`).join('')}</div>`;}
 
 // screens.js
+
 const navigation = [
   ['工作台',[['overview','營運總覽'],['companies','客戶公司'],['messages','客戶訊息'],['care','客戶關懷']]],
   ['產品與官網',[['products','產品與功能'],['plans','方案管理'],['releases','版本與發布']]],
-  ['營運管理',[['quotas','使用量與額度'],['notifications','通知中心'],['tasks','營運待辦'],['logs','操作紀錄']]],
+  ['營運管理',[['sales','業務管理'],['quotas','使用量與額度'],['notifications','通知中心'],['tasks','營運待辦'],['logs','操作紀錄']]],
   ['系統',[['staff','內部帳號'],['settings','系統設定'],['guide','展示與需求說明']]]
 ];
 const titles = {
+  sales:['業務管理','管理合作業務、產品歸屬與每月分潤。'],
  messages:['客戶訊息','分流系統內使用支援與 DS 自家官網諮詢，指派、回覆並追蹤案件。'],
  care:['客戶關懷','以使用訊號發現需求，透過 AI 整理與人員審核完成客戶關懷。'],
   overview:['營運總覽','查看各產品與客戶的目前狀況，選擇產品後深入了解功能使用。'],features:['功能管理','各產品既有功能、開放範圍與維護設定。'],entitlements:['產品使用權','分產品查看到期、試用、等待開通與暫停服務。'],tasks:['營運待辦','追蹤產品維運、客戶服務與帳務工作，前往管理頁執行並記錄處理進度。'],
@@ -632,9 +634,10 @@ function overview(s,v) {
 function companyDetail(s,v) {
   const c=companyOf(s,v.id)||s.companies[0];const es=s.entitlements.filter(e=>e.company===c.id);if(!es.some(e=>e.product===v.companyProduct))v.companyProduct=es[0]?.product||'e2b';const e=es.find(e=>e.product===v.companyProduct);
   if(!e)return section(esc(c.name),'此公司目前沒有關聯產品服務。',btn('編輯公司資料','companyEdit',`data-id="${c.id}"`,'ghost'));const plan=s.plans.find(p=>p.id===e?.plan);const n=e?seats(s,e):null;const st=e?serviceStatus(s,e):null;
-  return `<div class="detail-identity"><div class="entity large"><span class="monogram">${c.short[0]}</span><div><span class="eyebrow">${c.code} / ${c.industry}</span><h2 class="company-name-status">${esc(c.name)}${status(c.enabled?'公司正常':'公司已暫停',c.enabled?'ok':'bad')}</h2><p>${c.contact} · ${c.email} <span class="divider">|</span> 負責人 ${c.owner}</p></div></div><div class="identity-actions">${btn('編輯公司資料','companyEdit',`data-id="${c.id}"`,'secondary')}${btn(c.enabled?'暫停整間公司':'恢復整間公司','sensitive',`data-kind="company" data-id="${c.id}"`,c.enabled?'danger-outline':'secondary')}</div></div>`+tabs(es.map(e=>[e.product,productOf(s,e.product).name]),v.companyProduct,'companyProduct')+`<div class="service-summary"><div><span class="eyebrow">${productOf(s,e.product).billing}</span><h3>${plan.name}</h3><p>服務期間 ${e.start} — ${e.end}</p><small>付款狀態：${esc(e.payment)} · ${esc(e.mode||'正式服務')}</small><small>方案名稱與席次為展示資料</small></div><div><span>使用權狀態</span>${status(st.label,st.tone)}<small>${st.reason}</small></div><div><span>帳號名額</span><strong>${n.used}<small> / ${n.limit}</small></strong><p>${n.active} 啟用 · ${n.invited} 邀請中 · ${n.inactive} 停用</p>${progress(n.used,n.limit)}</div><div class="service-actions company-service-actions"><h4>產品服務操作</h4>${btn('管理方案與使用權','entitlementEdit',`data-id="${e.id}"`,'primary')}</div></div>`+tabs([['users','產品用戶',members(s,e).length],['features','功能權限'],['usage','使用量'],...(e.product==='web'?[['website','官網設定']]:[]),['history','異動紀錄']],v.detailTab,'detailTab')+companyTab(s,v,c,e);
+  return `<div class="detail-identity"><div class="entity large"><span class="monogram">${c.short[0]}</span><div><span class="eyebrow">${c.code} / ${c.industry}</span><h2 class="company-name-status">${esc(c.name)}${status(c.enabled?'公司正常':'公司已暫停',c.enabled?'ok':'bad')}</h2><p>${c.contact} · ${c.email} <span class="divider">|</span> 負責人 ${c.owner}</p></div></div><div class="identity-actions">${btn('編輯公司資料','companyEdit',`data-id="${c.id}"`,'secondary')}${btn(c.enabled?'暫停整間公司':'恢復整間公司','sensitive',`data-kind="company" data-id="${c.id}"`,c.enabled?'danger-outline':'secondary')}</div></div>`+tabs(es.map(e=>[e.product,productOf(s,e.product).name]),v.companyProduct,'companyProduct')+`<div class="service-summary"><div><span class="eyebrow">${productOf(s,e.product).billing}</span><h3>${plan.name}</h3><p>服務期間 ${e.start} — ${e.end}</p><small>付款狀態：${esc(e.payment)} · ${esc(e.mode||'正式服務')}</small><small>方案名稱與席次為展示資料</small></div><div><span>使用權狀態</span>${status(st.label,st.tone)}<small>${st.reason}</small></div><div><span>帳號名額</span><strong>${n.used}<small> / ${n.limit}</small></strong><p>${n.active} 啟用 · ${n.invited} 邀請中 · ${n.inactive} 停用</p>${progress(n.used,n.limit)}</div><div class="service-actions company-service-actions"><h4>產品服務操作</h4>${companySalesSummary(s,e)}${btn('管理方案與使用權','entitlementEdit',`data-id="${e.id}"`,'primary')}</div></div>`+tabs([['users','產品用戶',members(s,e).length],['features','功能權限'],['usage','使用量'],['sales','業務歸屬'],...(e.product==='web'?[['website','官網設定']]:[]),['history','異動紀錄']],v.detailTab,'detailTab')+companyTab(s,v,c,e);
 }
 function companyTab(s,v,c,e) {
+  if(v.detailTab==='sales')return companySalesPanel(s,v,e);
   if(v.detailTab==='features')return note('展示「系統預設」與「強制關閉」。額外開啟的優先序仍待確認；畫面不將它當成已定案規則。')+table(v,'companyFeatures',['功能／代碼','開放範圍','客戶權限','最終狀態','原因','操作'],s.features.filter(f=>f.product===e.product).map(f=>{const a=featureAccess(s,c.id,f);return {search:f.name,cells:[`<b>${f.name}</b><small class="mono">${f.code}</small>`,f.scope,a.mode,status(a.label,a.tone),`<span class="reason">${esc(a.reason)}</span>`,btn('查看判斷','inspectAccess',`data-company="${c.id}" data-id="${f.id}"`,'small ghost')]};}));
   if(v.detailTab==='usage')return quotaTable(s,v,s.quotas.filter(q=>q.company===c.id&&q.product===e.product));
   if(v.detailTab==='website'){const w=s.websites.find(w=>w.company===c.id);if(!w)return note('此公司尚無展示網站資料。');const b=s.brands.find(b=>b.id===w.brand);return `<div class="website-summary"><div><span class="eyebrow">客戶網站</span><h3>${w.name}</h3><p class="mono">${w.domain}</p></div>${btn('查看網站示意','previewSite',`data-id="${w.id}"`)}</div>`+note('產品到期限制官網後台帳號。公開網站是否下線尚未定案，此畫面不推論網站已下線。')+section('品牌樣式','整體品牌視覺。所有採用此樣式的網站會同步更新。',`<div class="asset-inline"><span class="color-swatch" style="background:${b.color}"></span><div><b>${b.name}</b><small>${b.version} · ${b.font}</small></div>${link('管理品牌樣式 →','asset',`data-id="${b.id}"`)}</div>`)+section('使用的內容版型','內容結構與呈現方式，與品牌樣式分開管理。',table(v,'websiteBlocks',['內容版型','版本','呈現方式','操作'],w.blocks.map(id=>{const bl=s.blocks.find(b=>b.id===id);return {cells:[bl.name,bl.version,bl.layout,link('查看版型','asset',`data-id="${id}"`)]};}),{footer:false}));}
@@ -644,7 +647,7 @@ function companyTab(s,v,c,e) {
 function usersPage(s,v) {let rows=s.users.filter(u=>v.productFilter==='all'||u.product===v.productFilter);rows=rows.filter(u=>v.filter==='全部'||u.status===v.filter||(v.filter==='不可使用'&&accountAccess(s,u).label==='不可使用'));return toolbar(v,['啟用','邀請中','停用','不可使用'],productSelect(v))+usersTable(s,v,rows,true);}
 function usersTable(s,v,list,global) {return table(v,global?'users':'companyUsers',[global?'用戶／公司':'用戶','產品','帳號狀態','實際使用','名額','最後登入','操作'],list.map(u=>{const a=accountAccess(s,u);return {search:`${u.name} ${u.email} ${companyOf(s,u.company).name}`,cells:[`<div class="user-cell"><span class="avatar">${u.name[0]}</span><div><b>${u.name}</b><small>${u.email}</small>${global?`<small>${link(companyOf(s,u.company).short,'company',`data-id="${u.company}"`)}</small>`:''}</div></div>`,productChip(s,u.product),status(u.status),`<div>${status(a.label,a.tone)}<small class="reason">${a.reason}</small></div>`,u.status==='停用'?'<span class="muted">不占名額</span>':'1 席',`<span class="mono">${u.lastLogin}</span>`,u.status==='邀請中'?btn('查看邀請','userInfo',`data-id="${u.id}"`,'small ghost'):btn(u.status==='停用'?'重新啟用':'停用','sensitive',`data-kind="user" data-id="${u.id}"`,'small ghost')]};}));}
 function productsPage(s,v) {return s.products.map(p=>{const es=s.entitlements.filter(e=>e.product===p.id);return `<section class="product-sheet"><div class="product-sheet-head"><div><span class="eyebrow">${p.code} / ${p.billing}</span><h2>${p.name}</h2><p>${p.description}</p></div><div>${status(p.enabled?p.status:'產品全域停用')}${btn(p.enabled?'關閉總開關':'開啟總開關','sensitive',`data-kind="product" data-id="${p.id}"`,'ghost')}${btn('編輯產品','productEdit',`data-id="${p.id}"`,'ghost')}${btn('管理產品 →','openProduct',`data-id="${p.id}"`,'primary')}</div></div><div class="product-numbers"><span><b>${es.length}</b>使用公司</span><span><b>${s.features.filter(f=>f.product===p.id).length}</b>功能</span><span><b>${s.users.filter(u=>u.product===p.id&&u.status!=='停用').length}</b>占用名額</span><span><b>${p.version}</b>目前版本</span><span>負責人 <b>${p.owner}</b></span></div></section>`;}).join('')+note('產品總開關屬全域操作；公司詳情中的產品暫停只影響該公司。');}
-function productDetail(s,v) {const p=productOf(s,v.id)||s.products[0];return `<div class="detail-identity"><div><span class="eyebrow">${p.code} / ${p.billing}</span><h2>${p.name}</h2><p>${p.description} · ${p.version} · ${p.owner}</p></div><div class="identity-actions">${status(p.enabled?p.status:'產品全域停用')}${btn(p.enabled?'關閉產品總開關':'開啟產品總開關','sensitive',`data-kind="product" data-id="${p.id}"`,'danger-outline')}</div></div>`+tabs([['features','功能管理'],['clients','使用客戶'],['releases','版本紀錄'],['history','異動紀錄'],...(p.id==='web'?[['brands','品牌樣式'],['blocks','內容版型']]:[])],v.productTab,'productTab')+(v.productTab==='history'?logsTable(s,v,s.logs.filter(l=>l.target.includes(p.name)||l.target===p.code||s.features.some(f=>f.product===p.id&&f.code===l.target))):v.productTab==='clients'?table(v,'productClients',['公司','方案','使用狀態','到期日','操作'],s.entitlements.filter(e=>e.product===p.id).map(e=>({search:companyOf(s,e.company).name,cells:[companyCell(companyOf(s,e.company)),s.plans.find(pl=>pl.id===e.plan).name,status(serviceStatus(s,e).label),e.end,link('管理公司使用權','company',`data-id="${e.company}" data-product="${p.id}"`)]}))):v.productTab==='releases'?releaseTable(s,v,s.releases.filter(r=>r.product===p.id)):toolbar(v,['已釋出','指定客戶測試','內部測試','維護中'])+table(v,'features',['功能／代碼','版本','狀態','開放範圍','功能開關','操作'],s.features.filter(f=>f.product===p.id&&(v.filter==='全部'||f.status===v.filter)).map(f=>({search:`${f.name} ${f.code}`,cells:[`<b>${f.name}</b><small class="mono">${f.code}</small>`,f.version,status(f.status),f.scope,`<button class="switch ${f.enabled?'on':''}" role="switch" aria-checked="${f.enabled}" aria-label="${f.name}功能總開關" data-action="sensitive" data-kind="feature" data-id="${f.id}"><span></span></button>`,btn('設定','featureSettings',`data-id="${f.id}"`,'small ghost')]})),{size:11}));}
+function productDetail(s,v) {const p=productOf(s,v.id)||s.products[0];return `<div class="detail-identity"><div><span class="eyebrow">${p.code} / ${p.billing}</span><h2>${p.name}</h2><p>${p.description} · ${p.version} · ${p.owner}</p></div><div class="identity-actions">${status(p.enabled?p.status:'產品全域停用')}${btn(p.enabled?'關閉產品總開關':'開啟產品總開關','sensitive',`data-kind="product" data-id="${p.id}"`,'danger-outline')}</div></div>`+tabs([['features','功能管理'],['sales','分潤設定'],['clients','使用客戶'],['releases','版本紀錄'],['history','異動紀錄'],...(p.id==='web'?[['brands','品牌樣式'],['blocks','內容版型']]:[])],v.productTab,'productTab')+(v.productTab==='sales'?productSalesSettings(s,p.id):v.productTab==='history'?logsTable(s,v,s.logs.filter(l=>l.target.includes(p.name)||l.target===p.code||s.features.some(f=>f.product===p.id&&f.code===l.target))):v.productTab==='clients'?table(v,'productClients',['公司','方案','使用狀態','到期日','操作'],s.entitlements.filter(e=>e.product===p.id).map(e=>({search:companyOf(s,e.company).name,cells:[companyCell(companyOf(s,e.company)),s.plans.find(pl=>pl.id===e.plan).name,status(serviceStatus(s,e).label),e.end,link('管理公司使用權','company',`data-id="${e.company}" data-product="${p.id}"`)]}))):v.productTab==='releases'?releaseTable(s,v,s.releases.filter(r=>r.product===p.id)):toolbar(v,['已釋出','指定客戶測試','內部測試','維護中'])+table(v,'features',['功能／代碼','版本','狀態','開放範圍','功能開關','操作'],s.features.filter(f=>f.product===p.id&&(v.filter==='全部'||f.status===v.filter)).map(f=>({search:`${f.name} ${f.code}`,cells:[`<b>${f.name}</b><small class="mono">${f.code}</small>`,f.version,status(f.status),f.scope,`<button class="switch ${f.enabled?'on':''}" role="switch" aria-checked="${f.enabled}" aria-label="${f.name}功能總開關" data-action="sensitive" data-kind="feature" data-id="${f.id}"><span></span></button>`,btn('設定','featureSettings',`data-id="${f.id}"`,'small ghost')]})),{size:11}));}
 function plansPage(s,v) {
  const list=s.plans.filter(p=>(v.productFilter==='all'||p.product===v.productFilter)&&(v.filter==='全部'||(p.status||'可供選用')===v.filter));
  return note('產品方案定義供客戶公司選用。E2B 以公司訂閱，官網依公司合約；價格與席次為展示設定。')+toolbar(v,['可供選用','停止新選用'],`<select aria-label="產品篩選" data-view="productFilter"><option value="all">全部產品</option>${s.products.map(p=>`<option value="${p.id}" ${v.productFilter===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`)+table(v,'productPlans',['產品','方案／代碼','計費方式／價格','每家公司帳號上限','選用狀態','採用公司','操作'],list.map(p=>({search:p.name+' '+(p.code||p.id)+' '+productOf(s,p.product).name,cells:[productChip(s,p.product),`<b>${esc(p.name)}</b><small class="mono">${esc(p.code||p.id)}</small>`,`${esc(p.billing||(p.product==='web'?'依合約':'公司訂閱'))}<small>${esc(p.price||'價格待設定')}</small>`,`<b class="numeric">${p.limit} 席</b><small>啟用＋邀請中；停用不占名額</small>`,status(p.status||'可供選用'),`${new Set(s.entitlements.filter(e=>e.plan===p.id).map(e=>e.company)).size} 間`,btn('編輯方案','planEdit',`data-id="${p.id}"`,'small ghost')]})))+note('停止新選用不影響原有公司的使用權。修改帳號上限會影響採用此方案的公司；若低於目前已占用名額，系統會阻擋儲存。客戶的方案選擇、期限與用戶請至「客戶公司」維護。');
@@ -1021,15 +1024,270 @@ if(a==='task'){if(m.task)return;initTasks(s);m.task='message-task-'+Date.now();s
 }
 
 
+// sales.js
+
+const salesSources = { code: '優惠碼推薦', manual: '後台轉派' };
+const salesTypes = ['首購', '續約', '升級'];
+const salesMoney = value => 'NT$' + value.toLocaleString('zh-TW', { maximumFractionDigits: 2 });
+const salesOptions = (items, current) => items.map(([id, label]) =>
+  `<option value="${esc(id)}" ${id === current ? 'selected' : ''}>${esc(label)}</option>`).join('');
+const salesDefault = product => product.salesRates || { code: 0, manual: 0 };
+const salesCompany = (state, id) => state.companies.find(company => company.id === id);
+const salesProduct = (state, id) => state.products.find(product => product.id === id);
+const salesPartner = (state, id) => state.sales.partners.find(partner => partner.id === id);
+const salesRate = (state, partner, product, source) =>
+  partner.rates[product]?.[source] ?? salesDefault(salesProduct(state, product))[source];
+
+function initSales(state) {
+  const rates = { e2b: { code: 10, manual: 5 }, web: { code: 15, manual: 8 } };
+  for (const product of state.products) product.salesRates = rates[product.id] || salesDefault(product);
+  state.sales = {
+    partners: [
+      { id: 'sales-wang', name: '王怡婷', code: 'WANG10', rates: structuredClone(rates) },
+      { id: 'sales-li', name: '李承恩', code: 'LEE15', rates: structuredClone(rates) },
+    ],
+    transactions: [],
+  };
+  const scenarios = [
+    ['c1', 'e2b', 'sales-wang', 'code', '2026-08-12', [
+      ['2026-08-12', '首購', 10000], ['2026-09-12', '續約', 10000], ['2026-10-01', '升級', 12000],
+    ]],
+    ['c1', 'web', 'sales-li', 'manual', '2026-09-15', [
+      ['2026-09-10', '首購', 24000], ['2026-09-22', '升級', 6000], ['2026-10-03', '升級', 18000],
+    ]],
+    ['c3', 'e2b', 'sales-li', 'code', '2026-08-28', [
+      ['2026-08-28', '首購', 7500], ['2026-09-28', '續約', 7500], ['2026-10-02', '升級', 9000],
+    ]],
+  ];
+  for (const [company, product, partner, source, date, payments] of scenarios) {
+    const entitlement = state.entitlements.find(item => item.company === company && item.product === product);
+    if (!entitlement) continue;
+    entitlement.salesAssignment = { partner, source, date };
+    for (const [paidOn, type, amount] of payments) recordSalesPayment(state, entitlement, paidOn, type, amount);
+  }
+}
+
+function recordSalesPayment(state, entitlement, date, type, amount) {
+  const assignment = entitlement.salesAssignment;
+  const eligible = assignment && date >= assignment.date ? assignment : null;
+  const partner = eligible && salesPartner(state, eligible.partner);
+  const rate = partner ? salesRate(state, partner, entitlement.product, eligible.source) : null;
+  state.sales.transactions.push({
+    company: entitlement.company, product: entitlement.product, date, type, amount,
+    partner: partner?.id, source: eligible?.source, rate,
+    commission: rate === null ? 0 : Math.round(amount * rate) / 100,
+  });
+}
+
+const rateFields = rates => Object.entries(salesSources).map(([key, label]) =>
+  `<label>${label}（%）<input required type="number" name="${key}" min="0" max="100" step="0.01" value="${rates[key]}"></label>`).join('');
+const salesForm = (kind, id, fields, label = '儲存') =>
+  `<form class="sales-form" data-sales-form="${kind}" data-id="${esc(id)}">${fields}<button type="submit" class="btn primary">${label}</button><p class="sales-error" role="alert" hidden></p></form>`;
+
+function productSalesSettings(state, id) {
+  const product = salesProduct(state, id);
+  return section('分潤設定', '新增合作業務時，會帶入本產品的兩套預設比例。既有業務的比例可在業務管理調整。',
+    salesForm('defaults', id, rateFields(salesDefault(product))));
+}
+
+function companySalesSummary(state, entitlement) {
+  const assignment = entitlement.salesAssignment;
+  const partner = assignment && salesPartner(state, assignment.partner);
+  const label = partner ? `${esc(partner.name)} · ${salesSources[assignment.source]}` : '待指派';
+  return `<small>合作業務：${label}</small>` +
+    btn('查看業務歸屬', 'detailTab', 'data-tab="sales"', 'small ghost');
+}
+
+function companySalesPanel(state, view, entitlement) {
+  const assignment = entitlement.salesAssignment;
+  const partner = assignment && salesPartner(state, assignment.partner);
+  const body = partner ? `<p><strong>${esc(partner.name)}</strong> · ${salesSources[assignment.source]} ·
+    ${assignment.source === 'code' ? `優惠碼 ${esc(partner.code)} · ` : ''}生效日 ${assignment.date} ·
+    目前適用 ${salesRate(state, partner, entitlement.product, assignment.source)}%</p>` :
+    salesForm('assign', entitlement.id,
+      `<label>合作業務<select required name="partner">${salesOptions([['', '請選擇業務'], ...state.sales.partners.map(item => [
+        item.id, `${item.name} · 後台轉派 ${salesRate(state, item, entitlement.product, 'manual')}%`
+      ])])}</select></label>`, '確認指派');
+  const transactions = state.sales.transactions.filter(row => row.company === entitlement.company && row.product === entitlement.product);
+  const code = !assignment && !transactions.length ? '<label>業務優惠碼<input name="code" placeholder="選填"></label>' : '';
+  const types = transactions.length ? salesTypes.slice(1) : salesTypes.slice(0, 1);
+  return section('合作業務', partner ? '此業務負責本產品的推薦與輔導。' : '待指派。後台轉派只計算指派生效後的交易。', body)
+    + section('模擬付款', `展示付款日 ${DEMO_DATE}。金額使用手動輸入的分潤基礎。`,
+      salesForm('payment', entitlement.id, `<label>交易類型<select name="type">${salesOptions(types.map(type => [type, type]))}</select></label>
+        <label>計入分潤的金額<input required name="amount" type="number" min="0.01" max="999999999" step="0.01"></label>${code}`, '記錄展示付款'))
+    + section('產品交易紀錄', '', salesTransactions(view, state, transactions));
+}
+
+function salesTransactions(view, state, rows) {
+  return table({ ...view, query: '' }, 'salesTransactions', ['付款日','客戶公司','產品','交易','業務','來源','金額','比例','分潤'],
+    [...rows].reverse().sort((a, b) => b.date.localeCompare(a.date)).map(row => ({ cells: [
+      row.date, esc(salesCompany(state, row.company)?.name || row.company),
+      esc(salesProduct(state, row.product)?.name || row.product), row.type,
+      esc(salesPartner(state, row.partner)?.name || '—'), salesSources[row.source] || '未計分潤',
+      salesMoney(row.amount), row.rate === null ? '—' : `${row.rate}%`, salesMoney(row.commission),
+    ] })));
+}
+
+function salesPie(entries, groupNames) {
+  const total = entries.reduce((sum, item) => sum + item.code + item.manual, 0);
+  if (!total) return '<p class="sales-chart">目前篩選條件下沒有可繪製的分潤金額。</p>';
+  let offset = 0;
+  const slices = entries.filter(item => item.code + item.manual > 0).map((item, index) => {
+    const amount = item.code + item.manual;
+    const share = amount / total;
+    const start = offset;
+    offset += share;
+    const color = `hsl(${(194 + index * 137.508) % 360} 55% ${index % 2 ? 38 : 45}%)`;
+    return { item, amount, share, start, end: offset, color };
+  });
+  const gradient = slices.map(({ color, start, end }, index) =>
+    `${color} ${start * 100}% ${index === slices.length - 1 ? 100 : end * 100}%`).join(', ');
+  const percent = new Intl.NumberFormat('zh-TW', { style: 'percent', maximumFractionDigits: 1 });
+  return `<div class="sales-chart sales-pie-layout">
+    <div class="sales-pie" style="background: conic-gradient(${gradient})" aria-hidden="true"></div>
+    <div><h3>分潤合計 ${salesMoney(total)}</h3><ul class="sales-pie-legend">
+      ${slices.map(({ item, amount, share, color }) => `<li>
+        <span class="sales-key" style="background:${color}" aria-hidden="true"></span>
+        <div><strong>${groupNames(item).map(esc).join(' · ')}</strong> · ${salesMoney(amount)}（${percent.format(share)}）
+        <small>優惠碼推薦 ${salesMoney(item.code)} · 後台轉派 ${salesMoney(item.manual)}</small></div>
+      </li>`).join('')}
+    </ul></div>
+  </div>`;
+}
+
+function salesReport(state, view) {
+  const start = view.salesStartMonth ?? '2026-08';
+  const end = view.salesEndMonth ?? DEMO_DATE.slice(0, 7);
+  const mode = view.salesMode || 'table';
+  const controls = `<div class="sales-form">
+    <label>起始月份<input type="month" data-view="salesStartMonth" value="${esc(start)}"></label>
+    <label>結束月份<input type="month" data-view="salesEndMonth" value="${esc(end)}"></label>
+    <label>業務<select data-view="salesPartner">${salesOptions([['', '全部業務'], ...state.sales.partners.map(item => [item.id, item.name])], view.salesPartner)}</select></label>
+    <label>產品<select data-view="salesProduct">${salesOptions([['', '全部產品'], ...state.products.map(item => [item.id, item.name])], view.salesProduct)}</select></label>
+    <div class="sales-toggle" role="group" aria-label="報表檢視">${[['table','彙總表'], ['chart','圓餅圖'], ['transactions','交易明細']].map(([key, label]) =>
+      btn(label, 'salesView', `data-tab="${key}" aria-pressed="${key === mode}"`, key === mode ? 'selected' : 'ghost')).join('')}</div>
+  </div>`;
+  const description = '依付款月份區間、合作業務與產品查詢，包含起訖月份。';
+  const report = content => section('分潤報表', description, controls + content);
+  if (!start || !end || start > end) {
+    const message = !start || !end ? '請選擇起始月份與結束月份。' : '結束月份須為起始月份或之後。';
+    return report(`<p role="alert">${message}</p>`);
+  }
+  const rows = state.sales.transactions.filter(row => {
+    const month = row.date.slice(0, 7);
+    return row.partner && month >= start && month <= end &&
+      (!view.salesPartner || row.partner === view.salesPartner) && (!view.salesProduct || row.product === view.salesProduct);
+  });
+  if (mode === 'transactions') return report(salesTransactions(view, state, rows));
+  const groups = new Map();
+  for (const row of rows) {
+    const key = JSON.stringify([row.partner, row.product]);
+    if (!groups.has(key)) groups.set(key, { partner: row.partner, product: row.product, amount: 0, code: 0, manual: 0 });
+    const group = groups.get(key);
+    group.amount += row.amount;
+    group[row.source] += row.commission;
+  }
+  const entries = [...groups.values()];
+  const groupNames = item => [salesPartner(state, item.partner).name, salesProduct(state, item.product).name];
+  return report(mode === 'chart' ? salesPie(entries, groupNames) : table(view, 'salesReport', ['業務','產品','銷售額','優惠碼推薦分潤','後台轉派分潤','分潤合計'],
+    entries.map(item => ({ cells: [...groupNames(item).map(esc), ...[item.amount,item.code,item.manual,item.code+item.manual].map(salesMoney)] }))));
+}
+
+function salesPage(state, view) {
+  const tab = view.salesTab || 'report';
+  const navigation = '<div class="sales-toggle" role="group" aria-label="業務管理">' +
+    [['report','分潤報表'], ['partners','合作業務'], ['pending','待指派']].map(([key,label]) =>
+      btn(label, 'salesTab', `data-tab="${key}" aria-pressed="${key === tab}"`, key === tab ? 'selected' : 'ghost')).join('') + '</div>';
+  if (tab === 'report') return navigation + salesReport(state, view);
+  if (tab === 'pending') return navigation + section('待指派', '各公司產品獨立指派，指派前的付款不補算分潤。',
+    salesClients(state, view, state.entitlements.filter(item => !item.salesAssignment)));
+  return navigation + section('新增合作業務', '每個產品的兩套預設比例會在建立時帶入。',
+    salesForm('partner', '', '<label>姓名<input name="name" required maxlength="60"></label><label>優惠碼<input name="code" required maxlength="32" pattern="[A-Za-z0-9_\\-]+" title="英文、數字、底線或連字號"></label>', '新增業務'))
+    + section('合作業務清單', '', table(view, 'salesPartners', ['業務','優惠碼','公司產品數','操作'],
+      state.sales.partners.map(item => ({ cells: [esc(item.name), esc(item.code),
+        state.entitlements.filter(entry => entry.salesAssignment?.partner === item.id).length,
+        btn('管理分潤', 'salesSelect', `data-id="${esc(item.id)}"`, 'small ghost')] }))));
+}
+
+function salesClients(state, view, entitlements) {
+  return table(view, 'salesClients', ['客戶公司','產品','歸屬來源','操作'], entitlements.map(item => ({
+    cells: [esc(salesCompany(state, item.company)?.name || item.company), esc(salesProduct(state, item.product)?.name || item.product),
+      salesSources[item.salesAssignment?.source] || '待指派',
+      btn(item.salesAssignment ? '查看歸屬' : '前往指派', 'salesCompany', `data-id="${esc(item.company)}" data-product="${esc(item.product)}"`, 'small ghost')],
+  })));
+}
+
+function salesPartnerDetail(state, view) {
+  const partner = salesPartner(state, view.id);
+  if (!partner) return section('找不到合作業務', '', '');
+  return section(`${esc(partner.name)}的產品分潤`, `優惠碼 ${esc(partner.code)}`, state.products.map(product =>
+      `<div class="sales-rate-row"><h3>${esc(product.name)}</h3>${salesForm('rates', product.id,
+        rateFields({ code: salesRate(state, partner, product.id, 'code'), manual: salesRate(state, partner, product.id, 'manual') }))}</div>`).join(''))
+    + section('負責的客戶與產品', '', salesClients(state, view,
+      state.entitlements.filter(item => item.salesAssignment?.partner === partner.id)));
+}
+
+function submitSales(state, view, form, log) {
+  const fields = new FormData(form);
+  const id = form.dataset.id;
+  const code = String(fields.get('code') || '').trim().toUpperCase();
+  switch (form.dataset.salesForm) {
+    case 'defaults':
+    case 'rates': {
+      const product = salesProduct(state, id);
+      const partner = form.dataset.salesForm === 'rates' ? salesPartner(state, view.id) : null;
+      if (form.dataset.salesForm === 'rates' && !partner) throw new Error('找不到合作業務。');
+      const before = partner ? {
+        code: salesRate(state, partner, id, 'code'), manual: salesRate(state, partner, id, 'manual'),
+      } : salesDefault(product);
+      const rates = { code: Number(fields.get('code')), manual: Number(fields.get('manual')) };
+      if (partner) partner.rates[id] = rates;
+      else product.salesRates = rates;
+      const format = value => `優惠碼推薦 ${value.code}%／後台轉派 ${value.manual}%`;
+      log('調整分潤比例', partner ? `${partner.name}／${product.name}` : product.name, format(before), format(rates), '調整分潤規則', '業務管理');
+      return '已儲存分潤比例';
+    }
+    case 'partner': {
+      const name = String(fields.get('name')).trim();
+      if (!name) throw new Error('請輸入業務姓名。');
+      if (state.sales.partners.some(partner => partner.code === code)) throw new Error('這組優惠碼已被使用。');
+      const partner = {
+        id: 'sales-' + state.sales.partners.length,
+        name, code, rates: Object.fromEntries(state.products.map(product => [product.id, { ...salesDefault(product) }])),
+      };
+      state.sales.partners.push(partner);
+      return '已新增合作業務';
+    }
+    case 'assign':
+    case 'payment': {
+      const entitlement = state.entitlements.find(item => item.id === id);
+      const assigning = form.dataset.salesForm === 'assign';
+      const partner = assigning ? salesPartner(state, fields.get('partner')) :
+        state.sales.partners.find(item => item.code === code);
+      if (assigning && (!partner || entitlement.salesAssignment)) throw new Error('請重新檢查此產品的業務歸屬。');
+      if (code && !partner) throw new Error('找不到此優惠碼，請確認後再記錄付款。');
+      if (partner && !entitlement.salesAssignment) {
+        entitlement.salesAssignment = { partner: partner.id, source: assigning ? 'manual' : 'code', date: DEMO_DATE };
+        log('綁定合作業務', `${salesCompany(state, entitlement.company).name}／${salesProduct(state, entitlement.product).name}`,
+          '待指派', partner.name, salesSources[entitlement.salesAssignment.source], '業務管理');
+      }
+      if (!assigning) recordSalesPayment(state, entitlement, DEMO_DATE, fields.get('type'), Number(fields.get('amount')));
+      return assigning ? '已指派合作業務' : '已記錄展示付款';
+    }
+  }
+}
+
+
 // main.js
 
-let data=seedState();data.care=careSeed();initTasks(data);
+
+let data=seedState();initSales(data);data.care=careSeed();initTasks(data);
 const view={dashMode:'product',dashProduct:'all',dashPeriod:30,dashMetric:'jobs',dashRank:'cost',dashFeature:'',notificationTab:'records',quotaExpanded:{},page:'overview',id:'',query:'',filter:'全部',sort:'default',productFilter:'all',companyProduct:'e2b',detailTab:'users',productTab:'features',assetTab:'definition',settingsTab:'rules',releaseStage:'',device:'desktop',checkScenario:'pass',tablePages:{},modal:null,wizard:null,mobileNav:false};
 const root=document.querySelector('#root');let lastFocus=null;
-function currentTitle(){if(view.page==='company')return ['公司服務管理','公司 → 產品使用權 → 產品用戶'];if(view.page==='product')return ['產品管理','全域產品與功能的服務控制。'];if(view.page==='asset')return [assetKind(data,view.id)==='brand'?'品牌樣式管理':'內容版型管理','定義、檢查、預覽與發布階段。'];if(view.page==='wizard')return ['官網資產工作流程','預設階段畫面可直接切換。'];if(view.page==='release')return ['發布詳情','從草稿到結果的階段展示。'];return titles[view.page]||titles.overview;}
-function activePage(){return view.page==='company'?'companies':view.page==='product'?'products':view.page==='asset'?'products':view.page==='wizard'?'products':view.page==='release'?'releases':view.page;}
-function headerActions(){if(view.page==='overview')return '';if(view.page==='companies')return btn('新增使用客戶','companyEdit','','primary');if(view.page==='plans')return btn('新增產品方案','planEdit','','primary');if(view.page==='products')return btn('新增產品','productEdit','','primary');if(view.page==='staff')return btn('新增管理帳號','legacyStaff','','primary');if(view.page==='features')return btn('新增功能','newFeature',`data-product="${view.productFilter==='all'?'e2b':view.productFilter}"`,'primary');if(view.page==='product'&&view.id==='web'&&['brands','blocks'].includes(view.productTab))return btn(view.productTab==='brands'?'上傳品牌樣式':'上傳內容版型','newAsset',`data-kind="${view.productTab==='brands'?'brand':'block'}"`,'primary');if(view.page==='product')return btn('編輯產品','productEdit',`data-id="${view.id}"`)+btn('新增功能','newFeature',`data-product="${view.id}"`,'primary');if(view.page==='brands'||view.page==='blocks')return btn(view.page==='brands'?'建立品牌樣式':'建立內容版型','newAsset',`data-kind="${view.page==='brands'?'brand':'block'}"`,'primary');if(view.page==='notifications')return btn('建立通知草稿','newNotification','','primary');if(view.page==='releases')return btn('建立發布','newRelease','','primary');if(view.page==='company')return `<select aria-label="公司展示情境" data-view="companyScenario">${data.companies.map(c=>`<option value="${c.id}" ${view.id===c.id?'selected':''}>${c.short}${c.id==='c1'?' · 單一產品到期':c.id==='c3'?' · 名額額滿':c.id==='c6'?' · 公司暫停':c.id==='c8'?' · 單一產品暫停':''}</option>`).join('')}</select>`;return '';}
-function pageBody(){if(view.page==='messages')return messagesPage(data,view);if(view.page==='tasks')return tasksPage(data,view);if(view.page==='care')return carePage(data);if(view.page==='product'&&view.id==='web'&&['brands','blocks'].includes(view.productTab))return `<div class="web-assets-context">${btn('← 返回官網功能管理','productTab','data-tab="features"','ghost')}${btn('品牌樣式','productTab','data-tab="brands"',view.productTab==='brands'?'selected':'ghost')}${btn('內容版型','productTab','data-tab="blocks"',view.productTab==='blocks'?'selected':'ghost')}</div>`+assetList(data,{...view,page:view.productTab});if(view.page==='overview')return dashboard(data,view);if(view.page==='quotas')return quotaOverview(data,view);const restored=restorePage(data,view);if(restored!==null)return restored;if(view.page==='brands'||view.page==='blocks')return assetList(data,view);if(view.page==='asset')return assetDetail(data,view);if(view.page==='wizard')return wizardPage(data,view);if(view.page==='release')return releaseDetail(data,view);return basicPage(data,view);}
+function currentTitle(){if(view.page==='salesPartner')return ['管理分潤','調整合作業務各產品的優惠碼推薦與後台轉派比例。'];if(view.page==='company')return ['公司服務管理','公司 → 產品使用權 → 產品用戶'];if(view.page==='product')return ['產品管理','全域產品與功能的服務控制。'];if(view.page==='asset')return [assetKind(data,view.id)==='brand'?'品牌樣式管理':'內容版型管理','定義、檢查、預覽與發布階段。'];if(view.page==='wizard')return ['官網資產工作流程','預設階段畫面可直接切換。'];if(view.page==='release')return ['發布詳情','從草稿到結果的階段展示。'];return titles[view.page]||titles.overview;}
+function activePage(){if(view.page==='salesPartner')return 'sales';return view.page==='company'?'companies':view.page==='product'?'products':view.page==='asset'?'products':view.page==='wizard'?'products':view.page==='release'?'releases':view.page;}
+function headerActions(){if(view.page==='salesPartner')return btn('← 返回合作業務清單','salesBack');if(view.page==='overview')return '';if(view.page==='companies')return btn('新增使用客戶','companyEdit','','primary');if(view.page==='plans')return btn('新增產品方案','planEdit','','primary');if(view.page==='products')return btn('新增產品','productEdit','','primary');if(view.page==='staff')return btn('新增管理帳號','legacyStaff','','primary');if(view.page==='features')return btn('新增功能','newFeature',`data-product="${view.productFilter==='all'?'e2b':view.productFilter}"`,'primary');if(view.page==='product'&&view.id==='web'&&['brands','blocks'].includes(view.productTab))return btn(view.productTab==='brands'?'上傳品牌樣式':'上傳內容版型','newAsset',`data-kind="${view.productTab==='brands'?'brand':'block'}"`,'primary');if(view.page==='product')return btn('編輯產品','productEdit',`data-id="${view.id}"`)+btn('新增功能','newFeature',`data-product="${view.id}"`,'primary');if(view.page==='brands'||view.page==='blocks')return btn(view.page==='brands'?'建立品牌樣式':'建立內容版型','newAsset',`data-kind="${view.page==='brands'?'brand':'block'}"`,'primary');if(view.page==='notifications')return btn('建立通知草稿','newNotification','','primary');if(view.page==='releases')return btn('建立發布','newRelease','','primary');if(view.page==='company')return `<select aria-label="公司展示情境" data-view="companyScenario">${data.companies.map(c=>`<option value="${c.id}" ${view.id===c.id?'selected':''}>${c.short}${c.id==='c1'?' · 單一產品到期':c.id==='c3'?' · 名額額滿':c.id==='c6'?' · 公司暫停':c.id==='c8'?' · 單一產品暫停':''}</option>`).join('')}</select>`;return '';}
+function pageBody(){if(view.page==='salesPartner')return salesPartnerDetail(data,view);if(view.page==='sales')return salesPage(data,view);if(view.page==='messages')return messagesPage(data,view);if(view.page==='tasks')return tasksPage(data,view);if(view.page==='care')return carePage(data);if(view.page==='product'&&view.id==='web'&&['brands','blocks'].includes(view.productTab))return `<div class="web-assets-context">${btn('← 返回官網功能管理','productTab','data-tab="features"','ghost')}${btn('品牌樣式','productTab','data-tab="brands"',view.productTab==='brands'?'selected':'ghost')}${btn('內容版型','productTab','data-tab="blocks"',view.productTab==='blocks'?'selected':'ghost')}</div>`+assetList(data,{...view,page:view.productTab});if(view.page==='overview')return dashboard(data,view);if(view.page==='quotas')return quotaOverview(data,view);const restored=restorePage(data,view);if(restored!==null)return restored;if(view.page==='brands'||view.page==='blocks')return assetList(data,view);if(view.page==='asset')return assetDetail(data,view);if(view.page==='wizard')return wizardPage(data,view);if(view.page==='release')return releaseDetail(data,view);return basicPage(data,view);}
 function renderNavigationItems(items,active){const customerIds=['companies','messages','care'];const childActive=customerIds.includes(active);const open=view.customerNavOpen??childActive;return items.map(([id,label])=>{if(customerIds.includes(id)){if(id!=='companies')return '';return '<button class="customer-nav-toggle '+(childActive?'customer-active':'')+'" data-action="customerNavToggle" aria-expanded="'+open+'" aria-controls="customer-nav-children"><span>客戶管理</span><span aria-hidden="true">'+(open?'▾':'▸')+'</span></button><div id="customer-nav-children" class="customer-nav-children" '+(open?'':'hidden')+'>'+items.filter(([key])=>customerIds.includes(key)).map(([key,name])=>'<button data-page="'+key+'" class="'+(active===key?'active':'')+'" '+(active===key?'aria-current="page"':'')+'>'+name+'</button>').join('')+'</div>';}return '<button data-page="'+id+'" class="'+(active===id?'active':'')+'" '+(active===id?'aria-current="page"':'')+'>'+label+(id==='notifications'?'<small>'+data.notifications.filter(n=>['草稿','待發送','發送失敗'].includes(n.status)).length+'</small>':'')+'</button>';}).join('');}
 function render(){const [title,desc]=currentTitle();const active=activePage();root.innerHTML=`<a class="skip-link" href="#workspace">跳至主要內容</a><div class="app ${view.mobileNav?'nav-open':''}"><aside class="sidebar"><div class="brand"><span class="brand-mark">DS</span><div><b>總控台</b><small>Service Operations</small></div></div><div class="workspace-label"><span class="workspace-dot"></span>公司營運工作區</div><nav aria-label="主要導覽">${navigation.map(([group,items])=>`<div class="nav-group"><span>${group}</span>${renderNavigationItems(items,active)}</div>`).join('')}</nav><div class="sidebar-bottom"><div class="admin-avatar">王</div><div><b>王小明</b><small>系統管理員</small></div><span class="admin-status"></span></div></aside><div class="main-shell"><header class="utility-bar"><div><button class="mobile-menu" data-action="mobileNav" aria-label="切換導覽">選單</button><span>DS / 公司產品與客戶管理</span></div><div><span class="environment">展示模式</span><span class="mono">${DEMO_DATE}</span>${btn('重置展示','reset','','small ghost')}</div></header><main id="workspace" tabindex="-1"><div class="page-header"><div><div class="breadcrumb">營運工作區 <span>/</span> ${title}${['company','product','asset','release','wizard'].includes(view.page)?` <span>/</span> ${btn('返回清單','back','','text')}`:''}</div><h1>${title}</h1><p>${desc}</p></div><div class="page-actions">${headerActions()}</div></div><div class="page-body ${view.page==='overview'?'dashboard-shell':''}">${pageBody()}</div><footer class="workspace-footer"><span>DS 總控台 · 需求與流程展示</span><span>方案與數值為展示資料；重新整理即回復預設情境。</span></footer></main></div></div>${renderDialog(data,view)}<div id="toast" class="toast" role="status" hidden></div>`;if(view.modal){document.querySelector('.dialog')?.focus();} }
 function navigate(page,id='',product=''){if(page==='users'||page==='entitlements')page='companies';if(page==='features')page='products';view.page=page;if(['companies','company','messages','care'].includes(page))view.customerNavOpen=true;view.id=id;view.query='';view.filter='全部';view.sort='default';view.productFilter='all';view.tablePages={};view.modal=null;view.mobileNav=false;view.releaseStage='';if(page==='company'){view.companyProduct=product||'e2b';view.detailTab='users';}if(page==='product')view.productTab='features';if(page==='asset'){view.assetTab='definition';view.checkScenario=assetOf(data,id)?.status==='檢查失敗'?'fail':'pass';}render();window.scrollTo({top:0,behavior:'instant'});}
@@ -1050,7 +1308,7 @@ function sensitiveSubmit(){if(!validForm())return;const m=view.modal,d=collectFo
   if(m.kind==='feature'){const f=data.features.find(f=>f.id===m.id);before=f.enabled?'功能開啟':'功能關閉';f.enabled=!f.enabled;after=f.enabled?'功能開啟':'功能停用';if(f.enabled&&f.status==='維護中')f.status=f.scope==='全部客戶'?'已釋出':f.scope==='指定客戶'?'指定客戶測試':'內部測試';target=f.name;f.recovery=d.recovery;}
   addLog('服務狀態調整',target,before,after,d.reason);if(d.notify){const source=m.kind==='user'?data.users.find(x=>x.id===m.id):m.kind==='entitlement'?data.entitlements.find(x=>x.id===m.id):m.kind==='feature'?data.features.find(x=>x.id===m.id):null;const products=m.kind==='company'?data.entitlements.filter(x=>x.company===m.id).map(x=>x.product):[m.kind==='product'?m.id:source?.product];for(const product of new Set(products))data.notifications.unshift({id:`n-${Date.now()}-${product}`,name:`服務狀態調整：${target}`,company:m.kind==='company'?m.id:source?.company||'all',product,channel:'站內通知',status:'草稿',time:'尚未排程',content:`${target}：${after}。原因：${d.reason}`});}result(`已呈現${target}的變更結果。`,before,after);
 }
-function submit(type){if(type==='submitSensitive')return sensitiveSubmit();if(type==='submitReset'){data=seedState();initTasks(data);view.modal=null;navigate('overview');return;}if(!validForm())return;const m=view.modal,d=collectForm();try{const restored=executeRestore(type,m,d,data,addLog);if(restored)return result(restored.message,restored.before,restored.after);}catch(e){return error(e.message);}
+function submit(type){if(type==='submitSensitive')return sensitiveSubmit();if(type==='submitReset'){data=seedState();initSales(data);view.salesListPage=1;initTasks(data);view.modal=null;navigate('overview');return;}if(!validForm())return;const m=view.modal,d=collectForm();try{const restored=executeRestore(type,m,d,data,addLog);if(restored)return result(restored.message,restored.before,restored.after);}catch(e){return error(e.message);}
   if(type==='submitTerm'){const e=data.entitlements.find(e=>e.id===m.id);if(m.extendOnly&&d.end<=e.end)return error('延長期限必須晚於原本到期日。');if(d.end<e.start)return error('到期日不可早於使用起始日。');const before=e.end;e.end=d.end;const target=`${companyOf(data,e.company).short} / ${productOf(data,e.product).name}`;addLog('修改使用期限',target,before,e.end,d.reason,'產品使用權');return result('只修改所選產品的使用期限。',before,e.end,target);}
   if(type==='submitAccess'){const f=data.features.find(f=>f.id===m.id);const before=data.overrides.find(o=>o.company===m.company&&o.feature===m.id)?.mode||'系統預設';data.overrides=data.overrides.filter(o=>!(o.company===m.company&&o.feature===m.id));if(d.mode==='強制關閉')data.overrides.push({company:m.company,feature:m.id,mode:d.mode,reason:d.reason,start:DEMO_DATE,end:''});addLog('調整客戶功能權限',`${companyOf(data,m.company).short} / ${f.name}`,before,d.mode,d.reason,'功能權限');return result('已呈現客戶權限設定。',before,d.mode);}
   if(type==='submitFeature'){let f=data.features.find(f=>f.id===m.id);if(!f){if(data.features.some(x=>x.product===m.product&&x.code===d.code))return error('此產品已有相同功能代碼。');f={id:`feature-${Date.now()}`,product:d.product||m.product,enabled:true,scope:'僅內部測試',clients:[],status:'內部測試'};}if(d.scope==='指定客戶'&&!d.clients.length)return error('請至少選擇一間指定客戶。');const before=m.id?f.scope:'尚未建立';if(!m.id)data.features.push(f);Object.assign(f,{name:d.name,code:d.code,scope:d.scope,clients:d.clients,version:d.version,owner:d.owner||f.owner||'王小明',description:d.description,plannedAt:d.plannedAt,notice:d.notice,updated:DEMO_DATE});if(f.status!=='維護中')f.status=d.scope==='全部客戶'?'已釋出':d.scope==='指定客戶'?'指定客戶測試':'內部測試';addLog('修改功能開放範圍',f.name,before,f.scope,d.reason,'產品與功能');return result('已呈現功能設定結果。',before,f.scope);}
@@ -1061,7 +1319,7 @@ function submit(type){if(type==='submitSensitive')return sensitiveSubmit();if(ty
   if(type==='submitRelease'){if(d.scope==='指定客戶'&&!d.clients.length)return error('請至少選擇一間指定客戶。');if((d.releaseType==='內容版型'||d.releaseType==='品牌樣式')&&d.product!=='web')return error('官網資產必須綁定官網產品。');if(d.releaseType==='品牌樣式')return error('品牌樣式請從品牌樣式詳情建立新版，以完整確認採用網站。');data.releases.unshift({id:`release-${Date.now()}`,name:d.name,product:d.product,type:d.releaseType,asset:d.product,version:d.version,scope:d.scope,clients:d.clients,releaseChecks:d.releaseChecks,status:'草稿',time:d.time.replace('T',' '),owner:'王小明',description:d.description});return result('展示發布草稿已建立，可從清單查看各階段。');}
   if(type==='submitSetting'){data.settings[m.label]=d.value;addLog('系統設定',m.label,'原設定',d.value,'展示設定調整','系統設定');return result(`${m.label}：${d.value}（展示設定）。`);}
 }
-root.addEventListener('click',event=>{const el=event.target.closest('button');if(!el||el.disabled)return;event.preventDefault();if(el.dataset.page){navigate(el.dataset.page,el.dataset.id,el.dataset.product);if(el.dataset.preset)view.filter=el.dataset.preset;if(el.dataset.productFilter)view.productFilter=el.dataset.productFilter;if(el.dataset.preset||el.dataset.productFilter)render();return;}const a=el.dataset.action,id=el.dataset.id;if(a==='customerNavToggle'){view.customerNavOpen=!(view.customerNavOpen??['companies','messages','care'].includes(activePage()));render();root.querySelector('[data-action=customerNavToggle]')?.focus();return;}if(a?.startsWith('message-')){if(a==='message-bug-create'&&!document.querySelector('#notionBugForm')?.reportValidity())return;messageAction(data,a.slice(8),id,el.dataset.tab);view.query='';render();return;}if(a?.startsWith('care-')){if(['care-rule-select','care-rule-new'].includes(a))lastFocus=el;if(a==='care-send'&&!document.querySelector('#careMailForm')?.reportValidity())return;careAction(data,a.slice(5),id,el.dataset.tab);if(a==='care-open'){view.page='care';view.customerNavOpen=true;}render();if(['care-rule-select','care-rule-new','care-rule-edit'].includes(a))document.querySelector('.care-rule-dialog')?.focus();if(a==='care-rule-close'){const target=[...root.querySelectorAll('[data-action=care-rule-select]')].find(b=>b.dataset.id===lastFocus?.dataset.id);(target||root.querySelector('[data-action=care-rule-new]'))?.focus();}return;}
+root.addEventListener('click',event=>{const el=event.target.closest('button');if(!el||el.disabled||el.matches('[data-sales-form] button[type=submit]'))return;event.preventDefault();if(el.dataset.page){navigate(el.dataset.page,el.dataset.id,el.dataset.product);if(el.dataset.preset)view.filter=el.dataset.preset;if(el.dataset.productFilter)view.productFilter=el.dataset.productFilter;if(el.dataset.preset||el.dataset.productFilter)render();return;}const a=el.dataset.action,id=el.dataset.id;if(a==='customerNavToggle'){view.customerNavOpen=!(view.customerNavOpen??['companies','messages','care'].includes(activePage()));render();root.querySelector('[data-action=customerNavToggle]')?.focus();return;}if(a?.startsWith('message-')){if(a==='message-bug-create'&&!document.querySelector('#notionBugForm')?.reportValidity())return;messageAction(data,a.slice(8),id,el.dataset.tab);view.query='';render();return;}if(a?.startsWith('care-')){if(['care-rule-select','care-rule-new'].includes(a))lastFocus=el;if(a==='care-send'&&!document.querySelector('#careMailForm')?.reportValidity())return;careAction(data,a.slice(5),id,el.dataset.tab);if(a==='care-open'){view.page='care';view.customerNavOpen=true;}render();if(['care-rule-select','care-rule-new','care-rule-edit'].includes(a))document.querySelector('.care-rule-dialog')?.focus();if(a==='care-rule-close'){const target=[...root.querySelectorAll('[data-action=care-rule-select]')].find(b=>b.dataset.id===lastFocus?.dataset.id);(target||root.querySelector('[data-action=care-rule-new]'))?.focus();}return;}
   if(a?.startsWith('submit')){submit(a);return;}
   if(a==='dashSet'&&['dashMode','dashProduct','dashFeature'].includes(el.dataset.key)){view[el.dataset.key]=el.dataset.value;render();if(el.dataset.key==='dashFeature'&&el.dataset.value)document.querySelector('#dashboard-feature-detail')?.scrollIntoView({block:'center',behavior:'instant'});return;}if(a==='dashMetric'){view.dashMetric=el.dataset.value;render();return;}if(a==='refreshDashboard'){render();return;}if(a==='notificationTab'){view.notificationTab=el.dataset.tab;render();return;}if(a==='quotaExpand'){view.quotaExpanded[el.dataset.key]=!view.quotaExpanded[el.dataset.key];render();return;}if(a==='extendTerm'){openModal('term',{id,extendOnly:true});return;}if(['planEdit','companyTerm','companyEdit','productEdit','entitlementEdit','legacyStaff','staffState','resetPassword','notificationRule','task','assetEdit','userUsage'].includes(a)){openModal(a,{id});return;}if(a==='quotaDetailTab'){view.quotaDetailTab=el.dataset.value;view.tablePages={};render();return;}if(a==='quotaAll'){view.quotaCompany='';view.query='';render();return;}if(a==='quotaMode'){view.quotaCompany='';view.quotaMode=el.dataset.value;render();return;}if(a==='quotaDrill'){navigate('quotas');view.quotaMode='table';view.quotaProduct=el.dataset.product;view.quotaCompany=el.dataset.company;view.quotaExpanded[el.dataset.product]=true;view.quotaExpanded[el.dataset.product+'-'+el.dataset.company]=true;render();return;}if(a==='closeModal'){closeModal();return;}
   if(a==='reset'){openModal('reset');return;}
@@ -1071,7 +1329,10 @@ root.addEventListener('click',event=>{const el=event.target.closest('button');if
   if(a==='openProduct'){navigate('product',id);return;}
   if(a==='openAsset'){navigate('asset',id);return;}
   if(a==='tablePage'){view.tablePages[el.dataset.key]=Number(el.dataset.value);render();return;}
-  const tabMap={companyProduct:'companyProduct',detailTab:'detailTab',productTab:'productTab',assetTab:'assetTab',settingsTab:'settingsTab',releaseStage:'releaseStage'};
+  if(a==='salesCompany'){navigate('company',id,el.dataset.product);view.detailTab='sales';render();return;}
+  if(a==='salesSelect'){view.salesListPage=view.tablePages.salesPartners||1;navigate('salesPartner',id);root.querySelector('#workspace')?.focus();return;}
+  if(a==='salesBack'){const id=view.id;view.salesTab='partners';navigate('sales');view.tablePages.salesPartners=view.salesListPage||1;render();[...root.querySelectorAll('[data-action=salesSelect]')].find(button=>button.dataset.id===id)?.focus();return;}
+  const tabMap={salesTab:'salesTab',salesView:'salesMode',companyProduct:'companyProduct',detailTab:'detailTab',productTab:'productTab',assetTab:'assetTab',settingsTab:'settingsTab',releaseStage:'releaseStage'};
   if(tabMap[a]){view[tabMap[a]]=el.dataset.tab;view.query='';view.filter='全部';view.tablePages={};if(a==='companyProduct')view.detailTab='users';render();return;}
   if(a==='sensitive'){openModal('sensitive',{kind:el.dataset.kind,id});return;}
   const modalMap={editTerm:'term',inspectAccess:'access',featureSettings:'feature',quotaEdit:'quota',notification:'notification',log:'log',userInfo:'userInfo',staff:'staff',assetRetire:'assetRetire'};
@@ -1092,7 +1353,23 @@ root.addEventListener('click',event=>{const el=event.target.closest('button');if
 });
 root.addEventListener('change',event=>{const el=event.target;if(el.dataset.messageField){const m=data.inbox.items.find(x=>x.id===data.inbox.selected);m[el.dataset.messageField]=el.value;return;}if(el.dataset.careEditor){const e=data.care.ruleEditor,key=el.dataset.careEditor;e[key]=el.type==='checkbox'?el.checked:el.value;if(key!=='confirmed'){e.confirmed=false;e.trial=null;if(['description','product'].includes(key))e.parsed=false;const check=root.querySelector('[data-care-editor=confirmed]');if(check)check.checked=false;for(const b of root.querySelectorAll('[data-action=care-rule-trial],[data-action=care-rule-publish]'))b.disabled=true;}render();return;}if(el.dataset.careField){const i=data.care.items.find(x=>x.id===data.care.selected);i[el.dataset.careField]=el.type==='checkbox'?el.checked:el.value;if(['purpose','to','subject','body'].includes(el.dataset.careField)){i.approved=false;if(i.body&&i.state!=='已寄出')i.state='待審核';}render();return;}if(el.hasAttribute('data-care-filter')){data.care.filter=el.value;render();return;}if(el.dataset.view){const k=el.dataset.view;if(k==='companyScenario'){navigate('company',el.value);return;}view[k]=el.value;view.tablePages={};render();return;}if(el.name==='assetStage'){captureWizard();render();return;}if(el.name==='assetFile'){captureWizard();const file=el.files?.[0];if(file)view.wizard.file=file.name;render();return;}if(view.modal&&el.closest('#dialogForm')){view.modal.data=collectForm();if(el.name==='product'&&['releaseNew','companyEdit','planEdit'].includes(view.modal.type))view.modal.data.clients=[];if(el.name==='entitlement'&&view.modal.type==='companyTerm'){delete view.modal.data.end;render();return;}if(el.name==='scope'||el.name==='stage'||(el.name==='product'&&['releaseNew','companyEdit','feature','planEdit'].includes(view.modal.type)))render();}});
 root.addEventListener('input',event=>{const el=event.target;if(el.dataset.messageField){const m=data.inbox.items.find(x=>x.id===data.inbox.selected);m[el.dataset.messageField]=el.value;return;}if(el.dataset.careEditor){const e=data.care.ruleEditor,key=el.dataset.careEditor;e[key]=el.type==='checkbox'?el.checked:el.value;if(key!=='confirmed'){e.confirmed=false;e.trial=null;if(['description','product'].includes(key))e.parsed=false;const check=root.querySelector('[data-care-editor=confirmed]');if(check)check.checked=false;for(const b of root.querySelectorAll('[data-action=care-rule-trial],[data-action=care-rule-publish]'))b.disabled=true;}return;}if(['to','subject','body'].includes(el.dataset.careField)){const i=data.care.items.find(x=>x.id===data.care.selected);if(i.state==='已寄出')return;i[el.dataset.careField]=el.value;i.approved=false;const approval=root.querySelector('[data-care-field=approved]');if(approval)approval.checked=false;const send=root.querySelector('[data-action=care-send]');if(send)send.disabled=true;return;}if(el.id==='pageSearch'){const start=el.selectionStart;view.query=el.value;view.tablePages={};render();const input=document.querySelector('#pageSearch');input?.focus();input?.setSelectionRange(start,start);return;}if(view.modal&&el.closest('#dialogForm'))view.modal.data=collectForm();});
-root.addEventListener('submit',event=>event.preventDefault());
+root.addEventListener('submit',event=>{
+  event.preventDefault();
+  const form=event.target;
+  if(!form.dataset.salesForm)return;
+  try {
+    const message=submitSales(data,view,form,addLog);
+    render();
+    const toast=root.querySelector('#toast');
+    toast.textContent=message;
+    toast.hidden=false;
+    setTimeout(()=>{toast.hidden=true;},3000);
+  } catch(error) {
+    const alert=form.querySelector('.sales-error');
+    alert.textContent=error.message;
+    alert.hidden=false;
+  }
+});
 document.addEventListener('keydown',event=>{const ruleDialog=document.querySelector('.care-rule-dialog');if(ruleDialog){if(event.key==='Escape'){event.preventDefault();root.querySelector('[data-action=care-rule-close]')?.click();return;}if(event.key==='Tab'){const focusable=[...ruleDialog.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')].filter(el=>el.offsetParent!==null);const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement===ruleDialog||!ruleDialog.contains(document.activeElement))){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===last||!ruleDialog.contains(document.activeElement))){event.preventDefault();first?.focus();}}return;}if(!view.modal)return;if(event.key==='Escape'){closeModal();return;}if(event.key==='Tab'){const focusable=[...document.querySelectorAll('.dialog button:not([disabled]),.dialog input,.dialog select,.dialog textarea')].filter(el=>el.offsetParent!==null);const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&(document.activeElement===first||document.activeElement.classList.contains('dialog'))){event.preventDefault();last?.focus();}else if(!event.shiftKey&&(document.activeElement===last||document.activeElement.classList.contains('dialog'))){event.preventDefault();first?.focus();}}});
 render();
 
